@@ -760,8 +760,25 @@ button{font:inherit}
   }
   function mergeById(cloudItems,localItems){
     const merged=new Map();
-    (Array.isArray(cloudItems)?cloudItems:[]).forEach(item=>{if(item&&typeof item.id==="string")merged.set(item.id,item);});
-    (Array.isArray(localItems)?localItems:[]).forEach(item=>{if(item&&typeof item.id==="string")merged.set(item.id,item);});
+    (Array.isArray(cloudItems)?cloudItems:[]).forEach(item=>{
+      if(item&&typeof item.id==="string")merged.set(item.id,item);
+    });
+    (Array.isArray(localItems)?localItems:[]).forEach(item=>{
+      if(!item||typeof item.id!=="string")return;
+      const cloudItem=merged.get(item.id);
+      if(cloudItem){
+        // No perder el enlace de video que ya existe en la nube cuando una
+        // copia local antigua de la misma canción llega sin ese enlace.
+        const mergedItem={...cloudItem,...item};
+        if(typeof cloudItem.videoUrl==="string"&&cloudItem.videoUrl.trim()&&
+           !(typeof item.videoUrl==="string"&&item.videoUrl.trim())){
+          mergedItem.videoUrl=cloudItem.videoUrl;
+        }
+        merged.set(item.id,mergedItem);
+      }else{
+        merged.set(item.id,item);
+      }
+    });
     return [...merged.values()];
   }
   async function bootstrapAuthenticatedUser(user){
