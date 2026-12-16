@@ -323,6 +323,11 @@ button{font:inherit}
 .reader-area:fullscreen .favorite-song-sheet{max-width:1200px;margin:16px auto;font-size:var(--reader-font-size,18px)!important}
 .reader-area.reader-expanded{position:fixed;inset:0;z-index:1500;overflow:auto;background:#0B1418;padding:18px;}
 .reader-area.reader-expanded .reader-toolbar{position:sticky;top:0;z-index:4}
+.song-video-action{margin-top:16px;padding:14px;border:1px solid rgba(214,181,109,.24);border-radius:11px;background:rgba(11,20,24,.38)}
+.song-video-action[hidden]{display:none!important}
+.song-video-action a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.song-video-action p{margin:8px 0 0;color:var(--muted);font-size:10px;line-height:1.5}
+
 @media(max-width:600px){.reader-toolbar{justify-content:center;gap:6px}.reader-toolbar .reader-label{width:100%;text-align:center}.reader-toolbar button{flex:1;min-width:0;padding:9px 7px}.reader-area .song-detail{padding:12px;font-size:var(--reader-font-size,16px)!important}.reader-area .favorite-song-sheet{font-size:var(--reader-font-size,16px)!important;overflow-x:auto}}
 
 /* LEGATO · conservar la alineación exacta entre acordes y palabras */
@@ -613,6 +618,7 @@ button{font:inherit}
         <div class="form-field"><label for="songCategory">CATEGORÍA</label><select class="field-control" id="songCategory"><option value="Sin categoría">Sin categoría</option><option>Alabanza</option><option>Adoración</option><option>Entrada</option><option>Ministración</option><option>Santa Cena</option><option>Navidad</option><option>Especial</option><option>Otro</option></select></div>
         <div class="form-field full"><label for="songLyrics">LETRA</label><textarea class="field-control tall" id="songLyrics" placeholder="Escribe aquí la letra de la canción…"></textarea></div>
         <div class="form-field full"><label for="songChords">ACORDES</label><textarea class="field-control" id="songChords" placeholder="Escribe aquí los acordes y su estructura…"></textarea></div>
+        <div class="form-field full"><label for="songVideoUrl">VIDEO DE REFERENCIA (OPCIONAL)</label><input class="field-control" id="songVideoUrl" type="url" inputmode="url" maxlength="1000" placeholder="https://www.youtube.com/... o https://www.tiktok.com/..."><small class="cifra-help">Pega el enlace del tutorial o video que utilizas para aprender esta canción. Puede ser de YouTube, TikTok u otra página.</small></div>
       </div>
       <div class="form-actions"><button type="button" class="secondary-btn" id="cancelSongBtn">Cancelar</button><button type="submit" class="primary-btn">Guardar canción</button></div>
     </form>
@@ -644,6 +650,7 @@ button{font:inherit}
       <div class="song-detail-label">Letra y acordes</div><div class="song-detail" id="viewLyrics"></div>
       <div class="song-detail-label">Acordes adicionales</div><div class="song-detail" id="viewChords"></div>
     </section>
+    <div class="song-video-action" id="songVideoAction" hidden><a class="primary-btn" id="songVideoLink" href="#" target="_blank" rel="noopener noreferrer">▶ VER VIDEO DE REFERENCIA</a><p>Abre el tutorial que guardaste para esta canción.</p></div>
     <div class="song-view-actions"><button class="secondary-btn" id="viewEditBtn">Editar</button><button class="secondary-btn" id="viewCopyBtn">Copiar texto</button><button class="secondary-btn" id="viewPrintBtn">Imprimir</button></div>
   </div>
 </div>
@@ -925,14 +932,19 @@ button{font:inherit}
     }).join("\n");
   }
   function openSongForm(song){
-    document.getElementById("songForm").reset();document.getElementById("songId").value=song?.id||"";document.getElementById("songTitle").value=song?.title||"";document.getElementById("songArtist").value=song?.artist||"";document.getElementById("songTone").value=song?.tone||"";document.getElementById("songCategory").value=song?.category||"Sin categoría";document.getElementById("songLyrics").value=song?.lyrics||"";document.getElementById("songChords").value=song?.chords||"";document.getElementById("songModalTitle").textContent=song?"Editar canción":"Agregar canción";songModal.classList.add("open");songModal.setAttribute("aria-hidden","false");setTimeout(()=>document.getElementById("songTitle").focus(),50);
+    document.getElementById("songForm").reset();document.getElementById("songId").value=song?.id||"";document.getElementById("songTitle").value=song?.title||"";document.getElementById("songArtist").value=song?.artist||"";document.getElementById("songTone").value=song?.tone||"";document.getElementById("songCategory").value=song?.category||"Sin categoría";document.getElementById("songLyrics").value=song?.lyrics||"";document.getElementById("songChords").value=song?.chords||"";document.getElementById("songVideoUrl").value=song?.videoUrl||"";document.getElementById("songModalTitle").textContent=song?"Editar canción":"Agregar canción";songModal.classList.add("open");songModal.setAttribute("aria-hidden","false");setTimeout(()=>document.getElementById("songTitle").focus(),50);
   }
   function closeModal(modal){modal.classList.remove("open");modal.setAttribute("aria-hidden","true");}
   function closeSongForm(){closeModal(songModal);}
   document.getElementById("addSongBtn").addEventListener("click",()=>openSongForm());document.getElementById("closeSongModal").addEventListener("click",closeSongForm);document.getElementById("cancelSongBtn").addEventListener("click",closeSongForm);songModal.addEventListener("click",e=>{if(e.target===songModal)closeSongForm();});document.getElementById("closeViewModal").addEventListener("click",()=>{if(viewModal.dataset.giftPreview){songs=songs.filter(x=>x.id!==viewModal.dataset.giftPreview);delete viewModal.dataset.giftPreview;}closeModal(viewModal);});viewModal.addEventListener("click",e=>{if(e.target===viewModal){if(viewModal.dataset.giftPreview){songs=songs.filter(x=>x.id!==viewModal.dataset.giftPreview);delete viewModal.dataset.giftPreview;}closeModal(viewModal);}});document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModal(songModal);closeModal(viewModal);closeRepertoirePicker();}});
   document.getElementById("songForm").addEventListener("submit",e=>{
     e.preventDefault();const id=document.getElementById("songId").value,title=document.getElementById("songTitle").value.trim();if(!title){showToast("El título es obligatorio.");return;}
-    const old=songs.find(s=>s.id===id);const song={id:id||(crypto.randomUUID?crypto.randomUUID():"song-"+Date.now()),title,artist:document.getElementById("songArtist").value.trim(),tone:document.getElementById("songTone").value,category:document.getElementById("songCategory").value,lyrics:document.getElementById("songLyrics").value,chords:document.getElementById("songChords").value,favorite:old?!!old.favorite:false,createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+    const videoUrl=document.getElementById("songVideoUrl").value.trim();
+    if(videoUrl){
+      try{const parsedVideoUrl=new URL(videoUrl);if(!["http:","https:"].includes(parsedVideoUrl.protocol))throw new Error("protocol");}
+      catch(err){showToast("El enlace del video debe ser una dirección web válida (https://…).");document.getElementById("songVideoUrl").focus();return;}
+    }
+    const old=songs.find(s=>s.id===id);const song={id:id||(crypto.randomUUID?crypto.randomUUID():"song-"+Date.now()),title,artist:document.getElementById("songArtist").value.trim(),tone:document.getElementById("songTone").value,category:document.getElementById("songCategory").value,lyrics:document.getElementById("songLyrics").value,chords:document.getElementById("songChords").value,videoUrl,favorite:old?!!old.favorite:false,createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
     if(old)songs=songs.map(s=>s.id===id?song:s);else songs.push(song);
     if(persistSongs()){closeSongForm();renderSongs();renderFavorites();renderRepertoires();showToast(old?"Canción actualizada.":"Canción guardada en tu biblioteca.");}
   });
@@ -1169,6 +1181,14 @@ button{font:inherit}
     viewingSongId=s.id;transposeOffset=0;
     document.getElementById("viewSongTitle").textContent=s.title;
     document.getElementById("viewSongMeta").textContent=[s.artist||"Artista no especificado",s.tone?"Tono original: "+s.tone:"Tono sin especificar",s.category||"Sin categoría"].join(" · ");
+    const videoAction=document.getElementById("songVideoAction");
+    const videoLink=document.getElementById("songVideoLink");
+    let safeVideoUrl="";
+    if(s.videoUrl){
+      try{const parsedVideoUrl=new URL(s.videoUrl);if(["http:","https:"].includes(parsedVideoUrl.protocol))safeVideoUrl=parsedVideoUrl.href;}catch(err){}
+    }
+    videoLink.href=safeVideoUrl||"#";
+    videoAction.hidden=!safeVideoUrl;
     updateTransposeView();
     viewModal.classList.add("open");viewModal.setAttribute("aria-hidden","false");
   }
